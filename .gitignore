@@ -1,0 +1,14 @@
+# Built binary
+/leidiff
+
+# Local data: the sample snapshots and the real Golden Copy (5 GB)
+/data/
+
+# Any snapshot or output file, wherever it lands...
+*.csv
+*.jsonl
+*.zip
+
+# ...except the small test fixtures 
+!cmd/leidiff/testdata/*.csv
+!cmd/leidiff/testdata/*.jsonl
