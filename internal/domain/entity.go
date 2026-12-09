@@ -4,19 +4,19 @@ const (
 	RegistrationStatusDuplicate = "DUPLICATE"
 )
 
-
 type Entity struct {
 	LEI                   string                 `json:"lei"`
 	Name                  string                 `json:"name,omitempty"`
 	OtherNames            []OtherName            `json:"otherNames,omitempty"`
 	Jurisdiction          string                 `json:"jurisdiction,omitempty"`
+	City                  string                 `json:"city,omitempty"`
 	Category              string                 `json:"category,omitempty"`
 	EntityStatus          string                 `json:"entityStatus,omitempty"`
 	RegistrationStatus    string                 `json:"registrationStatus,omitempty"`
 	RegistrationAuthority *RegistrationAuthority `json:"registrationAuthority,omitempty"`
-	Successors     []string `json:"successors,omitempty"`
-	SuccessorNames []string `json:"successorNames,omitempty"`
-	LastUpdate string `json:"lastUpdate,omitempty"`
+	Successors            []string               `json:"successors,omitempty"`
+	SuccessorNames        []string               `json:"successorNames,omitempty"`
+	LastUpdate            string                 `json:"lastUpdate,omitempty"`
 }
 
 // OtherName is an alternative, previous, trading or transliterated name.
@@ -26,12 +26,10 @@ type OtherName struct {
 	Lang string `json:"lang,omitempty"`
 }
 
-
 type RegistrationAuthority struct {
 	ID       string `json:"id,omitempty"`
 	EntityID string `json:"entityId,omitempty"`
 }
-
 
 // IsZero reports whether the authority carries no information at all.
 func (ra *RegistrationAuthority) IsZero() bool {

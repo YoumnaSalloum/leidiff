@@ -6,7 +6,7 @@ import (
 )
 
 var placeholders = map[string]struct{}{
-	"N/A": {}, "NA": {}, "NULL": {}, "-": {}, "UNKNOWN": {},
+	"N/A": {}, "NA": {}, "NULL": {}, "-": {}, "UNKNOWN": {},"NONE":{},
 }
 
 
