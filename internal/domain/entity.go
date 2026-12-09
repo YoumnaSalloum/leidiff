@@ -29,13 +29,13 @@ type OtherName struct {
 
 type RegistrationAuthority struct {
 	ID       string `json:"id,omitempty"`
-	OtherID  string `json:"otherId,omitempty"`
 	EntityID string `json:"entityId,omitempty"`
 }
 
+
 // IsZero reports whether the authority carries no information at all.
 func (ra *RegistrationAuthority) IsZero() bool {
-	return ra == nil || (ra.ID == "" && ra.OtherID == "" && ra.EntityID == "")
+	return ra == nil || (ra.ID == "" && ra.EntityID == "")
 }
 
 // Equal compares two authorities, treating nil and empty as the same.
