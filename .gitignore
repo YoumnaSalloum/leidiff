@@ -8,6 +8,7 @@
 *.csv
 *.jsonl
 *.zip
+*.DS_Store
 
 # ...except the small test fixtures 
 !cmd/leidiff/testdata/*.csv
