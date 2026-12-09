@@ -39,10 +39,8 @@ func NewReader(r io.Reader) (*Reader, error) {
 	return &Reader{csv: cr, cols: cols}, nil
 }
 
-// Next returns the next row, or io.EOF after the last one.
-// A bad row is not an error: it comes back with Reject set.
 func (r *Reader) Next() (domain.Row, error) {
-	record, err := r.csv.Read()
+	record, err := r.csv.Read()//list of values for one row.
 
 	var parseErr *csv.ParseError
 	if errors.As(err, &parseErr) {
@@ -52,7 +50,7 @@ func (r *Reader) Next() (domain.Row, error) {
 		return domain.Row{}, err
 	}
 
-	line, _ := r.csv.FieldPos(0)
+	line, _ := r.csv.FieldPos(0)//line number.
 	return r.parse(line, record), nil
 }
 
@@ -62,7 +60,7 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		return rejected(line, get(record, r.cols.lei, cleanName), domain.ReasonFieldCount, detail)
 	}
 
-	id := cleanName(record[r.cols.lei]) // trim only: a broken LEI is shown as it is
+	id := cleanName(record[r.cols.lei]) // trim only: a broken LEI is shown as it is eg:record[0] = "529900D1POL0P3G9JM53".
 	if id == "" {
 		return rejected(line, "", domain.ReasonLEIMissing, "")
 	}
@@ -70,7 +68,7 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		return rejected(line, id, leiReason(err), err.Error())
 	}
 
-	name := cleanName(record[r.cols.legalName])
+	name := cleanName(record[r.cols.legalName])// record[1] = "F.L.I. GmbH"
 	if name == "" {
 		return rejected(line, id, domain.ReasonMissingName, "")
 	}
@@ -91,8 +89,6 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		e.RegistrationAuthority = &domain.RegistrationAuthority{ID: raID, EntityID: raEntityID}
 	}
 
-	// A bad date drops the date, not the company: otherwise diff would
-	// wrongly report the company as removed.
 	if raw := cleanCode(record[r.cols.lastUpdate]); raw != "" {
 		if date, ok := toUTCDate(raw); ok {
 			e.LastUpdate = date
@@ -104,7 +100,7 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		}
 	}
 
-	// GLEIF gives a successor by LEI, or by name only when it has no LEI.
+	// if there's an LEI, take it; if not, take the name.
 	for _, s := range r.cols.successors {
 		if succLEI := get(record, s.lei, cleanCode); succLEI != "" {
 			e.Successors = append(e.Successors, succLEI)
@@ -146,7 +142,7 @@ func leiReason(err error) domain.Reason {
 		return domain.ReasonLEILength
 	case errors.Is(err, lei.ErrChecksum):
 		return domain.ReasonLEIChecksum
-	default: // ErrCharset or ErrCheckPos
+	default: 
 		return domain.ReasonLEICharset
 	}
 }

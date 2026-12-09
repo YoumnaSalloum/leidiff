@@ -46,7 +46,7 @@ type columns struct {
 	successors                                   []successorColumns
 }
 
-// resolveColumns finds the position of every column we need in the header.
+// build the map from the header,[headerName,positionNumber].
 func resolveColumns(header []string) (columns, error) {
 	index := make(map[string]int, len(header))
 	for i, name := range header {
@@ -66,7 +66,7 @@ func resolveColumns(header []string) (columns, error) {
 	if len(missing) > 0 {
 		return columns{}, fmt.Errorf("header is missing required columns: %s", strings.Join(missing, ", "))
 	}
-
+//for optional columns, to return column positions if exists or -1.
 	lookup := func(name string) int {
 		if i, ok := index[name]; ok {
 			return i
@@ -91,8 +91,6 @@ func resolveColumns(header []string) (columns, error) {
 	}, nil
 }
 
-// discoverNames finds name groups 1, 2, 3, ... until one is missing.
-// GLEIF has 5 today; this way we don't depend on that number.
 func discoverNames(format string, lookup func(string) int) []nameColumns {
 	var groups []nameColumns
 	for n := 1; n <= maxRepeatedColumns; n++ {
