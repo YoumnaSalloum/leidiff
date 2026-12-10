@@ -1,0 +1,22 @@
+{"type":"name_changed","lei":"0292002717G4T0CH6E65","old":"FBNQUEST MERCHANT BANK LIMITED","new":"QUEST MERCHANT BANK LIMITED"}
+{"type":"registration_status_changed","lei":"097900CAKA0000268374","old":"ISSUED","new":"LAPSED"}
+{"type":"added","lei":"1595LAHHWJFD74WBKC36","entity":{"lei":"1595LAHHWJFD74WBKC36","name":"3SI ApS","jurisdiction":"DK","category":"GENERAL","entityStatus":"ACTIVE","registrationStatus":"ISSUED","registrationAuthority":{"id":"RA000170","entityId":"44424908"},"lastUpdate":"2026-07-10"}}
+{"type":"name_changed","lei":"1UKL0F219G5CMXW7TL44","old":"Core Fixed Income Fund","new":"CORE FIXED INCOME FUND"}
+{"type":"entity_status_changed","lei":"21380011P3F5ODYYJM58","old":"ACTIVE","new":"INACTIVE"}
+{"type":"registration_status_changed","lei":"21380011P3F5ODYYJM58","old":"ISSUED","new":"RETIRED"}
+{"type":"registration_authority_changed","lei":"2138003CABK6TVCA3L24","old":{"id":"RA888888","entityId":"9344292906"},"new":{"id":"RA001124"}}
+{"type":"entity_status_changed","lei":"213800Q6WL9QKQPG9D10","old":"ACTIVE","new":"INACTIVE"}
+{"type":"registration_status_changed","lei":"213800Q6WL9QKQPG9D10","old":"LAPSED","new":"RETIRED"}
+{"type":"successor_added","lei":"213800Q6WL9QKQPG9D10","new":{"successors":["549300HL61IEHZL72936"]}}
+{"type":"registration_authority_changed","lei":"254900O7DOLZ5CJ31S96","old":{"id":"RA000540","entityId":"PQ 9"},"new":{"id":"RA000540","entityId":"PQ9"}}
+{"type":"registration_status_changed","lei":"315700XIBLGOAGYNNZ88","old":"LAPSED","new":"ISSUED"}
+{"type":"registration_status_changed","lei":"315700Y0LWU88ZKKBH36","old":"ISSUED","new":"LAPSED"}
+{"type":"registration_status_changed","lei":"32V0J2RZPJXDN54TZB30","old":"LAPSED","new":"ISSUED"}
+{"type":"registration_status_changed","lei":"3358002YYIM8VKP8PP50","old":"LAPSED","new":"ISSUED"}
+{"type":"entity_status_changed","lei":"3358002Z5S8ZVZ9PCW37","old":"ACTIVE","new":"INACTIVE"}
+{"type":"registration_status_changed","lei":"3358002Z5S8ZVZ9PCW37","old":"LAPSED","new":"RETIRED"}
+{"type":"registration_status_changed","lei":"33580031TH5C1XYVD556","old":"LAPSED","new":"ISSUED"}
+{"type":"registration_status_changed","lei":"33580032DUIJ3BJAA343","old":"ISSUED","new":"LAPSED"}
+{"type":"registration_status_changed","lei":"33580037G6COC4WVMP64","old":"ISSUED","new":"LAPSED"}
+{"type":"registration_status_changed","lei":"335800419JOBVOD1XZ28","old":"ISSUED","new":"LAPSED"}
+{"type":"summary","old":{"rows":111,"loaded":110,"rejected":1,"rejectsByReason":{"lei_invalid_checksum":1},"fieldsDropped":{}},"new":{"rows":112,"loaded":111,"rejected":1,"rejectsByReason":{"lei_invalid_checksum":1},"fieldsDropped":{}},"changes":{"added":1,"entity_status_changed":3,"marked_duplicate":0,"name_changed":2,"registration_authority_changed":2,"registration_status_changed":12,"rejected_in_new":0,"rejected_in_old":0,"removed":0,"successor_added":1}}
