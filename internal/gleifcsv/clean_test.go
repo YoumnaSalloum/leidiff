@@ -2,7 +2,8 @@ package gleifcsv
 
 import "testing"
 
-
+// The brief asks us to decide what counts as "no value". These tests are
+// that decision.
 func TestCleanCode(t *testing.T) {
 	tests := []struct {
 		name, in, want string
@@ -32,7 +33,7 @@ func TestCleanCode(t *testing.T) {
 
 func TestCleanNameNeverTreatsANameAsAPlaceholder(t *testing.T) {
 	tests := map[string]string{
-		"  ACME LIMITED\u00a0": "ACME LIMITED", 
+		"  ACME LIMITED\u00a0": "ACME LIMITED", // whitespace is still trimmed
 		"NA":                   "NA",           // could be a real company name
 		"-":                    "-",
 	}
@@ -49,10 +50,10 @@ func TestToUTCDate(t *testing.T) {
 		ok       bool
 	}{
 		{"2026-04-28T13:17:00Z", "2026-04-28", true},
-		{"2026-04-28T13:17:00.1Z", "2026-04-28", true},       
-		{"2026-11-30T23:30:00-05:00", "2026-12-01", true},     
-		{"2026-12-01T01:00:00.123+02:00", "2026-11-30", true}, 
-		{"30/11/2026", "", false},                            
+		{"2026-04-28T13:17:00.1Z", "2026-04-28", true},        // fraction of a second
+		{"2026-11-30T23:30:00-05:00", "2026-12-01", true},     // evening in New York is the next day in UTC
+		{"2026-12-01T01:00:00.123+02:00", "2026-11-30", true}, // early morning east of UTC is the day before
+		{"30/11/2026", "", false},                             // not ISO 8601
 		{"", "", false},
 	}
 	for _, tt := range tests {

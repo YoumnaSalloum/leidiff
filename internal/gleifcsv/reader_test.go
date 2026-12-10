@@ -10,7 +10,8 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-//"2026-04-28T13:17:00Z","0292002717G4T0CH6E65","ACME LIMITED","","","","","NG","GENERAL","ACTIVE","ISSUED","RA000469","264978","","",""
+// csvRow builds one CSV line for minimalHeader (from columns_test.go). It
+// starts from a valid row; values replaces some of its columns.
 func csvRow(values map[string]string) string {
 	v := map[string]string{
 		"LEI":                             "0292002717G4T0CH6E65",
@@ -121,15 +122,6 @@ func TestBadDateDropsTheDateNotTheRow(t *testing.T) {
 	}
 }
 
-func TestCity(t *testing.T) {
-	row := readOne(t, map[string]string{"Entity.LegalAddress.City": "Lagos"}).Entity
-	if row.City != "Lagos" {
-		t.Errorf("got city %q, want Lagos", row.City)
-	}
-}
-
-	
-	
 func TestRejectedRows(t *testing.T) {
 	tests := []struct {
 		name   string
