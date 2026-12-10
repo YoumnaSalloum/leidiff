@@ -10,7 +10,7 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-
+//"2026-04-28T13:17:00Z","0292002717G4T0CH6E65","ACME LIMITED","","","","","NG","GENERAL","ACTIVE","ISSUED","RA000469","264978","","",""
 func csvRow(values map[string]string) string {
 	v := map[string]string{
 		"LEI":                             "0292002717G4T0CH6E65",
