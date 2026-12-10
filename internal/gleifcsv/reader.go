@@ -40,7 +40,7 @@ func NewReader(r io.Reader) (*Reader, error) {
 }
 
 func (r *Reader) Next() (domain.Row, error) {
-	record, err := r.csv.Read()//list of values for one row.
+	record, err := r.csv.Read() //list of values for one row.
 
 	var parseErr *csv.ParseError
 	if errors.As(err, &parseErr) {
@@ -50,7 +50,7 @@ func (r *Reader) Next() (domain.Row, error) {
 		return domain.Row{}, err
 	}
 
-	line, _ := r.csv.FieldPos(0)//line number.
+	line, _ := r.csv.FieldPos(0) //line number.
 	return r.parse(line, record), nil
 }
 
@@ -68,15 +68,19 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		return rejected(line, id, leiReason(err), err.Error())
 	}
 
-	name := cleanName(record[r.cols.legalName])// record[1] = "F.L.I. GmbH"
+	name := cleanName(record[r.cols.legalName]) // record[1] = "F.L.I. GmbH"
 	if name == "" {
 		return rejected(line, id, domain.ReasonMissingName, "")
 	}
-
+	Jurisdiction := cleanCode(record[r.cols.jurisdiction]) // record[2] = "DE"
+if Jurisdiction == "" {
+		return rejected(line, id, domain.ReasonMissingName, "")
+	}
 	e := &domain.Entity{
 		LEI:                id,
 		Name:               name,
 		Jurisdiction:       cleanCode(record[r.cols.jurisdiction]),
+		City:               get(record, r.cols.city, cleanCode),
 		Category:           cleanCode(record[r.cols.category]),
 		EntityStatus:       cleanCode(record[r.cols.entityStatus]),
 		RegistrationStatus: cleanCode(record[r.cols.registrationStatus]),
@@ -142,7 +146,7 @@ func leiReason(err error) domain.Reason {
 		return domain.ReasonLEILength
 	case errors.Is(err, lei.ErrChecksum):
 		return domain.ReasonLEIChecksum
-	default: 
+	default:
 		return domain.ReasonLEICharset
 	}
 }

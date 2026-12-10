@@ -10,6 +10,7 @@ const (
 	colLEI                = "LEI"
 	colLegalName          = "Entity.LegalName"
 	colJurisdiction       = "Entity.LegalJurisdiction"
+	colCity               = "Entity.LegalAddress.City"
 	colCategory           = "Entity.EntityCategory"
 	colEntityStatus       = "Entity.EntityStatus"
 	colRegistrationStatus = "Registration.RegistrationStatus"
@@ -24,7 +25,7 @@ const (
 	fmtSuccessorName   = "Entity.SuccessorEntity.%d.SuccessorEntityName"
 	suffixLang         = ".xmllang"
 	suffixType         = ".type"
-	maxRepeatedColumns = 100 
+	maxRepeatedColumns = 100
 )
 
 var requiredColumns = []string{
@@ -32,14 +33,13 @@ var requiredColumns = []string{
 	colRegistrationStatus, colRAID, colRAEntityID, colLastUpdate,
 }
 
-
 type nameColumns struct{ name, lang, typ int }
 
 type successorColumns struct{ lei, name int }
 
 type columns struct {
-	width int // number of columns in the header
-	lei, legalName, jurisdiction, category       int
+	width                                        int // number of columns in the header
+	lei, legalName, jurisdiction, category, city int
 	entityStatus, registrationStatus, lastUpdate int
 	raID, raEntityID                             int
 	otherNames, translitNames                    []nameColumns
@@ -66,7 +66,7 @@ func resolveColumns(header []string) (columns, error) {
 	if len(missing) > 0 {
 		return columns{}, fmt.Errorf("header is missing required columns: %s", strings.Join(missing, ", "))
 	}
-//for optional columns, to return column positions if exists or -1.
+	//for optional columns, to return column positions if exists or -1.
 	lookup := func(name string) int {
 		if i, ok := index[name]; ok {
 			return i
@@ -79,6 +79,7 @@ func resolveColumns(header []string) (columns, error) {
 		lei:                index[colLEI],
 		legalName:          index[colLegalName],
 		jurisdiction:       index[colJurisdiction],
+		city:               lookup(colCity),
 		category:           index[colCategory],
 		entityStatus:       index[colEntityStatus],
 		registrationStatus: index[colRegistrationStatus],

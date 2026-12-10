@@ -19,7 +19,7 @@ func minimalHeader() []string {
 		"Entity.RegistrationAuthority.RegistrationAuthorityID",
 		"Entity.RegistrationAuthority.RegistrationAuthorityEntityID",
 		"Entity.SuccessorEntity.1.SuccessorLEI", "Entity.SuccessorEntity.1.SuccessorEntityName",
-		"Some.Column.We.Ignore",
+		"Some.Column.We.Ignore","Entity.LegalAddress.City",
 	}
 }
 
