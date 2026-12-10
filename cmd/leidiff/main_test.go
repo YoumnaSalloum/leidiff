@@ -81,6 +81,7 @@ func TestLoadFailsOnEmptySnapshot(t *testing.T) {
 	}
 }
 
+// A wrong command line must exit with code 2.
 func TestUsageErrors(t *testing.T) {
 	tests := [][]string{
 		{},

@@ -21,6 +21,7 @@ type Reader struct {
 
 // NewReader reads the header row and finds the columns we need.
 func NewReader(r io.Reader) (*Reader, error) {
+	// bufio with a 1 MB buffer reads the file in large blocks.
 	cr := csv.NewReader(bufio.NewReaderSize(r, 1<<20))
 	cr.FieldsPerRecord = -1 // we check the field count ourselves, to reject the row with a reason
 	cr.ReuseRecord = true
@@ -43,7 +44,7 @@ func NewReader(r io.Reader) (*Reader, error) {
 // Next returns the next row, or io.EOF after the last one.
 // A bad row is not an error: it comes back with Reject set.
 func (r *Reader) Next() (domain.Row, error) {
-	record, err := r.csv.Read()
+	record, err := r.csv.Read() // the list of values of one row
 
 	var parseErr *csv.ParseError
 	if errors.As(err, &parseErr) {
@@ -53,7 +54,7 @@ func (r *Reader) Next() (domain.Row, error) {
 		return domain.Row{}, err
 	}
 
-	line, _ := r.csv.FieldPos(0)
+	line, _ := r.csv.FieldPos(0) // the line number, for the rejects file
 	return r.parse(line, record), nil
 }
 
@@ -63,7 +64,9 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		return rejected(line, get(record, r.cols.lei, cleanName), domain.ReasonFieldCount, detail)
 	}
 
-	id := cleanName(record[r.cols.lei]) // trim only: a broken LEI is shown as it is
+	// Trim only: a broken LEI is shown as it is.
+	// In GLEIF's file the LEI is record[0], e.g. "529900D1POL0P3G9JM53".
+	id := cleanName(record[r.cols.lei])
 	if id == "" {
 		return rejected(line, "", domain.ReasonLEIMissing, "")
 	}
@@ -71,7 +74,7 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 		return rejected(line, id, leiReason(err), err.Error())
 	}
 
-	name := cleanName(record[r.cols.legalName])
+	name := cleanName(record[r.cols.legalName]) // record[1] in GLEIF's file, e.g. "F.L.I. GmbH"
 	if name == "" {
 		return rejected(line, id, domain.ReasonMissingName, "")
 	}
@@ -79,7 +82,7 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 	e := &domain.Entity{
 		LEI:                id,
 		Name:               name,
-		Jurisdiction:       cleanCode(record[r.cols.jurisdiction]),
+		Jurisdiction:       cleanCode(record[r.cols.jurisdiction]), // record[190], e.g. "DE"
 		Category:           cleanCode(record[r.cols.category]),
 		EntityStatus:       cleanCode(record[r.cols.entityStatus]),
 		RegistrationStatus: cleanCode(record[r.cols.registrationStatus]),
@@ -106,6 +109,7 @@ func (r *Reader) parse(line int, record []string) domain.Row {
 	}
 
 	// GLEIF gives a successor by LEI, or by name only when it has no LEI.
+	// If there is an LEI, take it; if not, take the name.
 	for _, s := range r.cols.successors {
 		if succLEI := get(record, s.lei, cleanCode); succLEI != "" {
 			e.Successors = append(e.Successors, succLEI)

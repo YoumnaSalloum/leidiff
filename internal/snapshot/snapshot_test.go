@@ -60,6 +60,7 @@ func TestDuplicateLEIKeepsTheFirstRow(t *testing.T) {
 	}
 }
 
+// Rows = Loaded + Rejected: no row disappears.
 func TestEveryRowIsCounted(t *testing.T) {
 	kept := good(4, "2138003CABK6TVCA3L24")
 	kept.FieldIssues = []domain.Issue{{Kind: domain.KindFieldDropped, Reason: domain.ReasonInvalidDate}}

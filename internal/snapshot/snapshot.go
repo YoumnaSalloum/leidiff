@@ -32,6 +32,9 @@ var (
 
 // Scan reads every row from src and passes it to handle, after turning
 // repeated LEIs into rejects. The first row with an LEI is kept.
+//
+// handle decides what to do with each row: load writes it as JSON, diff
+// sorts it. So the reading and counting code is written once and used twice.
 func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 	stats := Stats{
 		RejectsByReason: map[domain.Reason]int{},
@@ -54,7 +57,7 @@ func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 		if row.Entity != nil {
 			var key [lei.Length]byte
 			copy(key[:], row.Entity.LEI)
-			if seen[key] {
+			if seen[key] { // duplicate row: replace it with a reject
 				row = domain.Row{Line: row.Line, Reject: &domain.Issue{
 					Kind: domain.KindRowRejected, Line: row.Line, LEI: row.Entity.LEI,
 					Reason: domain.ReasonDuplicateLEI, Detail: "first row with this LEI was kept",

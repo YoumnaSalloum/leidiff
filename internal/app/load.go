@@ -17,7 +17,7 @@ import (
 // Load reads the snapshot at path and writes one JSON line per entity to
 // out. Rejected rows and dropped fields go to the file at rejectsPath.
 func Load(path, rejectsPath string, out io.Writer) (snapshot.Stats, error) {
-	w := bufio.NewWriter(out)
+	w := bufio.NewWriter(out) // collects output in memory and writes it in large blocks
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false) // write "&" in names as it is, not as \u0026
 
@@ -47,7 +47,7 @@ func scanFile(path, rejectsPath string, handle func(domain.Row) error) (snapshot
 		return snapshot.Stats{}, fmt.Errorf("%s: %w", path, err)
 	}
 
-	rejects, err := os.Create(rejectsPath)
+	rejects, err := os.Create(rejectsPath) // creates the rejects file (or empties it if it exists)
 	if err != nil {
 		return snapshot.Stats{}, err
 	}
