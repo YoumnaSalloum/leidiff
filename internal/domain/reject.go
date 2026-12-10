@@ -29,9 +29,9 @@ const (
 // row can be found again in the CSV.
 type Issue struct {
 	Kind   string `json:"kind"`
-	Line   int    `json:"line"`
-	LEI    string `json:"lei,omitempty"`
-	Field  string `json:"field,omitempty"`
+	Line   int    `json:"line"`            // the line number in the CSV
+	LEI    string `json:"lei,omitempty"`   // the identifier, even if it is broken
+	Field  string `json:"field,omitempty"` // which column (for a dropped field)
 	Reason Reason `json:"reason"`
 	Detail string `json:"detail,omitempty"`
 }

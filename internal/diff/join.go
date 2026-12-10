@@ -110,7 +110,7 @@ func (s *side) peek() (*domain.Record, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read %s snapshot: %w", s.name, err)
 	}
-	
+
 	if r.LEI < s.lastLEI {
 		return nil, fmt.Errorf("%s snapshot is not sorted: %s after %s", s.name, r.LEI, s.lastLEI)
 	}

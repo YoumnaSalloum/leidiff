@@ -22,6 +22,8 @@ var (
 
 // Validate reports whether s is a well-formed LEI with valid check digits.
 // It never allocates, so it is cheap to call on millions of rows.
+//
+// Example of a valid LEI: 2138003CABK6TVCA3L24.
 func Validate(s string) error {
 	if len(s) != Length {
 		return ErrLength
@@ -33,6 +35,7 @@ func Validate(s string) error {
 		if !ok {
 			return ErrCharset
 		}
+		// The last 2 characters are the check digits: they must be digits.
 		if i >= Length-2 && v > 9 {
 			return ErrCheckPos
 		}
@@ -53,9 +56,9 @@ func Validate(s string) error {
 
 func charValue(c byte) (int, bool) {
 	switch {
-	case c >= '0' && c <= '9':
+	case c >= '0' && c <= '9': // digits 0-9 keep their value
 		return int(c - '0'), true
-	case c >= 'A' && c <= 'Z':
+	case c >= 'A' && c <= 'Z': // letters A-Z become 10-35
 		return int(c-'A') + 10, true
 	default:
 		return 0, false

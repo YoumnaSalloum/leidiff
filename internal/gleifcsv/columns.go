@@ -54,6 +54,7 @@ type columns struct {
 
 // resolveColumns finds the position of every column we need in the header.
 func resolveColumns(header []string) (columns, error) {
+	// Build the map from the header: column name -> position.
 	index := make(map[string]int, len(header))
 	for i, name := range header {
 		name = strings.TrimSpace(name)
@@ -73,6 +74,8 @@ func resolveColumns(header []string) (columns, error) {
 		return columns{}, fmt.Errorf("header is missing required columns: %s", strings.Join(missing, ", "))
 	}
 
+	// lookup is for optional columns: it returns the position, or -1 if
+	// the column is not in the file (0 would look like a real position).
 	lookup := func(name string) int {
 		if i, ok := index[name]; ok {
 			return i

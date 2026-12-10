@@ -29,6 +29,9 @@ func main() {
 }
 
 // run is main without os.Exit, so tests can call it.
+//
+// stdout: only the data (the companies as JSON).
+// stderr: messages and the summary.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
@@ -47,6 +50,7 @@ func runLoad(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("load", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	rejects := flags.String("rejects", "", "rejects file (default: <snapshot name>.rejects.jsonl)")
+	// After the flags there must be exactly one file.
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
 		fmt.Fprint(stderr, usage)
 		return exitUsage
