@@ -4,14 +4,21 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"flag"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// testdata/old.csv has 111 real rows copied from the June sample, including
+// testdata/old.csv and new.csv are ~110 real rows copied from the June and
+// December samples. They include a rename, status changes of both kinds, a
+// register renumbering, a new successor, a new LEI, a DUPLICATE record, and
 // the LEI with bad check digits (1 reject in 111 rows: under the 1% limit).
+
+// Run `go test ./cmd/leidiff -update` to rewrite the golden file after an
+// intended output change, then review the change with git diff.
+var update = flag.Bool("update", false, "rewrite golden files")
 
 type result struct {
 	code           int
@@ -81,6 +88,99 @@ func TestLoadFailsOnEmptySnapshot(t *testing.T) {
 	}
 }
 
+func TestDiffMatchesGolden(t *testing.T) {
+	dir := t.TempDir()
+	// A chunk of 7 forces the on-disk external sort with many runs.
+	r := runCLI(t, "diff", "-chunk", "7",
+		"-rejects-old", filepath.Join(dir, "old.rej"), "-rejects-new", filepath.Join(dir, "new.rej"),
+		"testdata/old.csv", "testdata/new.csv")
+	if r.code != exitOK {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	}
+
+	golden := filepath.Join("testdata", "diff.golden.jsonl")
+	if *update {
+		if err := os.WriteFile(golden, []byte(r.stdout), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("%v (run with -update to create it)", err)
+	}
+	if r.stdout != string(want) {
+		t.Errorf("diff output differs from %s:\n%s", golden, r.stdout)
+	}
+}
+
+func TestDiffOutputDoesNotDependOnChunkSize(t *testing.T) {
+	dir := t.TempDir()
+	args := func(chunk string) []string {
+		return []string{"diff", "-chunk", chunk, "-rejects-old", filepath.Join(dir, "o"), "-rejects-new", filepath.Join(dir, "n"),
+			"testdata/old.csv", "testdata/new.csv"}
+	}
+	inMemory, onDisk := runCLI(t, args("1000000")...), runCLI(t, args("1")...)
+	if inMemory.code != 0 || inMemory.stdout != onDisk.stdout {
+		t.Error("in-memory and on-disk sorting gave different diffs")
+	}
+}
+
+func TestDiffSummaryAndChanges(t *testing.T) {
+	dir := t.TempDir()
+	r := runCLI(t, "diff", "-rejects-old", filepath.Join(dir, "o"), "-rejects-new", filepath.Join(dir, "n"),
+		"testdata/old.csv", "testdata/new.csv")
+	lines := jsonLines(t, r.stdout)
+	last := lines[len(lines)-1]
+	if last["type"] != "summary" {
+		t.Fatalf("last line is not the summary: %v", last)
+	}
+
+	byType := map[string][]string{}
+	for _, l := range lines[:len(lines)-1] {
+		byType[l["type"].(string)] = append(byType[l["type"].(string)], l["lei"].(string))
+	}
+	expect := map[string]string{
+		"name_changed":                   "0292002717G4T0CH6E65", // FBNQUEST -> QUEST MERCHANT BANK
+		"entity_status_changed":          "21380011P3F5ODYYJM58",
+		"registration_status_changed":    "097900CAKA0000268374", // ISSUED -> LAPSED
+		"registration_authority_changed": "2138003CABK6TVCA3L24", // HMRC register replaced
+		"successor_added":                "213800Q6WL9QKQPG9D10",
+		"added":                          "1595LAHHWJFD74WBKC36",
+	}
+	for typ, lei := range expect {
+		if !contains(byType[typ], lei) {
+			t.Errorf("%s: %s missing; got %v", typ, lei, byType[typ])
+		}
+	}
+	for _, lei := range append(byType["removed"], byType["added"]...) {
+		if lei == "39120001VMK3CA5KYR24" {
+			t.Error("an LEI rejected on both dates must not show up as added or removed")
+		}
+	}
+
+	// Every change counted in the summary must have its own line.
+	changes := last["changes"].(map[string]any)
+	total := 0
+	for _, n := range changes {
+		total += int(n.(float64))
+	}
+	if total != len(lines)-1 {
+		t.Errorf("summary counts %d changes, output has %d lines", total, len(lines)-1)
+	}
+}
+
+func TestDiffRefusesBrokenSnapshot(t *testing.T) {
+	dir := t.TempDir()
+	broken := filepath.Join(dir, "broken.csv")
+	writeFile(t, broken, headerAndRows(t, "39120001VMK3CA5KYR24", "0292004418C5P3Y6I290"))
+
+	r := runCLI(t, "diff", "-rejects-old", filepath.Join(dir, "o"), "-rejects-new", filepath.Join(dir, "n"),
+		"testdata/old.csv", broken)
+	if r.code != exitError || r.stdout != "" {
+		t.Errorf("exit %d, stdout %q: a broken NEW file must give no diff (it would show false removals)", r.code, r.stdout)
+	}
+}
+
 // A wrong command line must exit with code 2.
 func TestUsageErrors(t *testing.T) {
 	tests := [][]string{
@@ -89,6 +189,8 @@ func TestUsageErrors(t *testing.T) {
 		{"load"},
 		{"load", "a.csv", "b.csv"},
 		{"load", "-nope", "a.csv"},
+		{"diff", "only-one.csv"},
+		{"diff", "-chunk", "0", "a.csv", "b.csv"},
 	}
 	for _, args := range tests {
 		if r := runCLI(t, args...); r.code != exitUsage {
@@ -161,4 +263,13 @@ func writeFile(t *testing.T, path, content string) {
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }

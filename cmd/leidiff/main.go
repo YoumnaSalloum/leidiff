@@ -22,6 +22,7 @@ const (
 
 const usage = `usage:
   leidiff load [-rejects FILE] SNAPSHOT.csv
+  leidiff diff [-rejects-old FILE] [-rejects-new FILE] [-chunk N] OLD.csv NEW.csv
 `
 
 func main() {
@@ -40,6 +41,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "load":
 		return runLoad(args[1:], stdout, stderr)
+	case "diff":
+		return runDiff(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "unknown command %q\n%s", args[0], usage)
 		return exitUsage
@@ -71,6 +74,27 @@ func runLoad(args []string, stdout, stderr io.Writer) int {
 	json.NewEncoder(stderr).Encode(map[string]any{"summary": stats, "rejectsFile": *rejects})
 
 	if err := stats.Check(); err != nil {
+		fmt.Fprintln(stderr, "leidiff:", err)
+		return exitError
+	}
+	return exitOK
+}
+
+func runDiff(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	opt := app.DiffOptions{}
+	flags.StringVar(&opt.RejectsOld, "rejects-old", "old.rejects.jsonl", "rejects file for OLD")
+	flags.StringVar(&opt.RejectsNew, "rejects-new", "new.rejects.jsonl", "rejects file for NEW")
+	flags.IntVar(&opt.ChunkSize, "chunk", app.DefaultChunkSize, "records sorted in memory at once")
+	// After the flags there must be exactly two files.
+	if err := flags.Parse(args); err != nil || flags.NArg() != 2 || opt.ChunkSize < 1 {
+		fmt.Fprint(stderr, usage)
+		return exitUsage
+	}
+	opt.OldPath, opt.NewPath = flags.Arg(0), flags.Arg(1)
+
+	if _, err := app.Diff(opt, stdout); err != nil {
 		fmt.Fprintln(stderr, "leidiff:", err)
 		return exitError
 	}
