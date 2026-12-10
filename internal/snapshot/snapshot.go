@@ -1,3 +1,5 @@
+// Package snapshot reads all rows of one snapshot, rejects duplicate LEIs
+// and counts what happened to every row.
 package snapshot
 
 import (
@@ -28,14 +30,15 @@ var (
 	ErrTooManyReject = errors.New("more than 1% of rows rejected")
 )
 
-// Scan reads every row from src and passes it to handle,
-// the reading and counting code is written once and used twice
+// Scan reads every row from src and passes it to handle, after turning
+// repeated LEIs into rejects. The first row with an LEI is kept.
 func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 	stats := Stats{
 		RejectsByReason: map[domain.Reason]int{},
 		FieldsDropped:   map[domain.Reason]int{},
 	}
-	// creates an empty map of 20 bytes
+	// A fixed-size array key is much smaller than a string key: about
+	// 100-200 MB for the 3.5 million LEIs of the full file.
 	seen := make(map[[lei.Length]byte]bool)
 
 	for {
@@ -51,7 +54,6 @@ func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 		if row.Entity != nil {
 			var key [lei.Length]byte
 			copy(key[:], row.Entity.LEI)
-			//[duplicate row]replace row with reject if its 0 and false se seen it
 			if seen[key] {
 				row = domain.Row{Line: row.Line, Reject: &domain.Issue{
 					Kind: domain.KindRowRejected, Line: row.Line, LEI: row.Entity.LEI,
@@ -84,7 +86,7 @@ func (s Stats) Check() error {
 	if s.Loaded == 0 {
 		return fmt.Errorf("%w (%d rows read)", ErrNoRecords, s.Rows)
 	}
-	if s.Rejected*100 > s.Rows { // same as Rejected/Rows > 1%
+	if s.Rejected*100 > s.Rows { // same as Rejected/Rows > 1%, without float rounding
 		return fmt.Errorf("%w: %d of %d", ErrTooManyReject, s.Rejected, s.Rows)
 	}
 	return nil

@@ -11,11 +11,15 @@ func TestValidate(t *testing.T) {
 		in   string
 		want error
 	}{
+		// Real LEIs from the GLEIF sample.
 		{"valid, digits and letters", "0292002717G4T0CH6E65", nil},
 		{"valid, mostly letters", "2138003CABK6TVCA3L24", nil},
 		{"valid, all digits", "31570010000000073621", nil},
 		{"valid, mixed with letters at the end", "1595LAHHWJFD74WBKC36", nil},
 
+		// Published by GLEIF but with bad check digits: an ANNULLED record
+		// whose successor is the corrected LEI. We must reject it, not crash
+		// and not silently accept it.
 		{"real published LEI with bad checksum", "39120001VMK3CA5KYR24", ErrChecksum},
 
 		{"one digit changed", "0292002717G4T0CH6E66", ErrChecksum},

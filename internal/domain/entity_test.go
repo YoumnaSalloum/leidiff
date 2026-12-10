@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-//Empty fields really disappear from the output: only lei and name appear.
+// The brief: "Leave out any field that has no value." These tests pin down
+// that an Entity with empty fields produces JSON without those keys.
 func TestEmptyFieldsAreLeftOutOfJSON(t *testing.T) {
 	e := Entity{LEI: "0292002717G4T0CH6E65", Name: "ACME LIMITED"}
 
@@ -19,7 +20,6 @@ func TestEmptyFieldsAreLeftOutOfJSON(t *testing.T) {
 	}
 }
 
-//With every field filled, the JSON has exactly the names and order the brief asks for
 func TestFullEntityJSONMatchesTheBrief(t *testing.T) {
 	e := Entity{
 		LEI:                   "0292002717G4T0CH6E65",
@@ -47,7 +47,6 @@ func TestFullEntityJSONMatchesTheBrief(t *testing.T) {
 	}
 }
 
-//test registration authority changes, nil and empty count as equal, so the diff won't report a fake change.
 func TestRegistrationAuthorityEqual(t *testing.T) {
 	ra := func(id, entityID string) *RegistrationAuthority {
 		return &RegistrationAuthority{ID: id, EntityID: entityID}

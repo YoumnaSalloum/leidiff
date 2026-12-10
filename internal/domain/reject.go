@@ -1,13 +1,13 @@
 package domain
 
-
+// Reason says why a row, or one field of a row, was not used.
+// These codes end up in the rejects file, so don't rename them.
 type Reason string
 
-// Row-level reasons: the whole row is rejected.
+// The whole row is rejected.
 const (
 	ReasonCSVParse     Reason = "csv_parse_error"
 	ReasonFieldCount   Reason = "wrong_field_count"
-	ReasonInvalidUTF8  Reason = "invalid_utf8"
 	ReasonLEIMissing   Reason = "lei_missing"
 	ReasonLEILength    Reason = "lei_invalid_length"
 	ReasonLEICharset   Reason = "lei_invalid_characters"
@@ -16,30 +16,28 @@ const (
 	ReasonMissingName  Reason = "legal_name_missing"
 )
 
-// Field-level reasons: the row is kept, one field is dropped.
-const (
-	ReasonInvalidDate      Reason = "invalid_date"
-	ReasonInvalidSuccessor Reason = "invalid_successor_lei"
-)
+// The row is kept and only this field is dropped.
+const ReasonInvalidDate Reason = "invalid_date"
 
-// Issue kinds, written in the rejects file so both kinds can share it.
+// Kinds of lines in the rejects file.
 const (
 	KindRowRejected  = "row_rejected"
 	KindFieldDropped = "field_dropped"
 )
 
-
+// Issue is one line of the rejects file. Line and LEI are there so the
+// row can be found again in the CSV.
 type Issue struct {
 	Kind   string `json:"kind"`
-	Line   int    `json:"line"`//the line number in the CSV
-	LEI    string `json:"lei,omitempty"`//the identifier, even if it's broken
-	Field  string `json:"field,omitempty"`//which column (for a dropped field)
+	Line   int    `json:"line"`
+	LEI    string `json:"lei,omitempty"`
+	Field  string `json:"field,omitempty"`
 	Reason Reason `json:"reason"`
 	Detail string `json:"detail,omitempty"`
 }
 
-// Row is the outcome of reading one source row: either an Entity (possibly
-// with some fields dropped, listed in FieldIssues) or a Reject.
+// Row is the result of reading one CSV row: either Entity or Reject is set.
+// A kept row can still have dropped fields in FieldIssues.
 type Row struct {
 	Line        int
 	Entity      *Entity
@@ -47,13 +45,11 @@ type Row struct {
 	FieldIssues []Issue
 }
 
-// RawLEI returns the LEI text of the row, valid or not, for tracing.
-func (r Row) RawLEI() string {
-	if r.Entity != nil {
-		return r.Entity.LEI
-	}
-	if r.Reject != nil {
-		return r.Reject.LEI
-	}
-	return ""
+// Record is what diff sorts and compares: a loaded entity, or a note that
+// the row with this LEI was rejected. The note lets diff say "rejected"
+// instead of "removed". Short JSON keys keep the temporary files small.
+type Record struct {
+	LEI    string  `json:"l"`
+	Entity *Entity `json:"e,omitempty"`
+	Reject Reason  `json:"r,omitempty"`
 }

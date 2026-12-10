@@ -23,12 +23,12 @@ const (
 const usage = `usage:
   leidiff load [-rejects FILE] SNAPSHOT.csv
 `
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-//stdout: the data: the companies as JSON
-//stderr:messages and the summary
+// run is main without os.Exit, so tests can call it.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
@@ -47,7 +47,7 @@ func runLoad(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("load", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	rejects := flags.String("rejects", "", "rejects file (default: <snapshot name>.rejects.jsonl)")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {//after the flags, there must be exactly one file.
+	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
 		fmt.Fprint(stderr, usage)
 		return exitUsage
 	}

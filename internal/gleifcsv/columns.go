@@ -5,12 +5,12 @@ import (
 	"strings"
 )
 
-// Column names in the GLEIF CSV header.
+// Column names in the GLEIF CSV header. We find columns by name, not by
+// position, so the code still works if GLEIF adds or moves a column.
 const (
 	colLEI                = "LEI"
 	colLegalName          = "Entity.LegalName"
 	colJurisdiction       = "Entity.LegalJurisdiction"
-	colCity               = "Entity.LegalAddress.City"
 	colCategory           = "Entity.EntityCategory"
 	colEntityStatus       = "Entity.EntityStatus"
 	colRegistrationStatus = "Registration.RegistrationStatus"
@@ -25,28 +25,34 @@ const (
 	fmtSuccessorName   = "Entity.SuccessorEntity.%d.SuccessorEntityName"
 	suffixLang         = ".xmllang"
 	suffixType         = ".type"
-	maxRepeatedColumns = 100
+	maxRepeatedColumns = 100 // stop looking after this many
 )
 
+// requiredColumns must be in the header, or this is not a file we can read.
 var requiredColumns = []string{
 	colLEI, colLegalName, colJurisdiction, colCategory, colEntityStatus,
 	colRegistrationStatus, colRAID, colRAEntityID, colLastUpdate,
 }
 
+// nameColumns is where one name, its language and its type are.
+// -1 means the column is not in the file.
 type nameColumns struct{ name, lang, typ int }
 
+// successorColumns is where one successor's LEI and name are.
 type successorColumns struct{ lei, name int }
 
+// columns holds the position of every field we read.
 type columns struct {
-	width                                        int // number of columns in the header
-	lei, legalName, jurisdiction, category, city int
+	width int // number of columns in the header
+
+	lei, legalName, jurisdiction, category       int
 	entityStatus, registrationStatus, lastUpdate int
 	raID, raEntityID                             int
 	otherNames, translitNames                    []nameColumns
 	successors                                   []successorColumns
 }
 
-// build the map from the header,[headerName,positionNumber].
+// resolveColumns finds the position of every column we need in the header.
 func resolveColumns(header []string) (columns, error) {
 	index := make(map[string]int, len(header))
 	for i, name := range header {
@@ -66,7 +72,7 @@ func resolveColumns(header []string) (columns, error) {
 	if len(missing) > 0 {
 		return columns{}, fmt.Errorf("header is missing required columns: %s", strings.Join(missing, ", "))
 	}
-	//for optional columns, to return column positions if exists or -1.
+
 	lookup := func(name string) int {
 		if i, ok := index[name]; ok {
 			return i
@@ -79,7 +85,6 @@ func resolveColumns(header []string) (columns, error) {
 		lei:                index[colLEI],
 		legalName:          index[colLegalName],
 		jurisdiction:       index[colJurisdiction],
-		city:               lookup(colCity),
 		category:           index[colCategory],
 		entityStatus:       index[colEntityStatus],
 		registrationStatus: index[colRegistrationStatus],
@@ -92,6 +97,8 @@ func resolveColumns(header []string) (columns, error) {
 	}, nil
 }
 
+// discoverNames finds name groups 1, 2, 3, ... until one is missing.
+// GLEIF has 5 today; this way we don't depend on that number.
 func discoverNames(format string, lookup func(string) int) []nameColumns {
 	var groups []nameColumns
 	for n := 1; n <= maxRepeatedColumns; n++ {

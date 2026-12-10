@@ -81,7 +81,6 @@ func TestLoadFailsOnEmptySnapshot(t *testing.T) {
 	}
 }
 
-//A wrong command
 func TestUsageErrors(t *testing.T) {
 	tests := [][]string{
 		{},
@@ -108,7 +107,18 @@ func TestMissingFileIsAnErrorNotACrash(t *testing.T) {
 // rows of the given LEIs, copied exactly.
 func headerAndRows(t *testing.T, leis ...string) string {
 	t.Helper()
-	lines := strings.Split(readFile(t, "testdata/old.csv"), "\r\n")
+	// Split on "\n" and drop the "\r", so the test works whether git
+	// checked the file out with Windows (CRLF) or Unix (LF) line endings.
+	var lines []string
+	for _, l := range strings.Split(readFile(t, "testdata/old.csv"), "\n") {
+		if l = strings.TrimSuffix(l, "\r"); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	if len(lines) == 0 || !strings.HasPrefix(lines[0], `"LEI"`) {
+		t.Fatal("testdata/old.csv is empty or does not start with the GLEIF header")
+	}
+
 	out := []string{lines[0]}
 	for _, lei := range leis {
 		for _, l := range lines[1:] {

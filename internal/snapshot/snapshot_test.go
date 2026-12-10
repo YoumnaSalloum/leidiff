@@ -8,7 +8,7 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-// a fake source that returns rows we choose.
+// fakeSource returns the given rows, then err (or io.EOF if err is nil).
 type fakeSource struct {
 	rows []domain.Row
 	err  error
@@ -60,7 +60,6 @@ func TestDuplicateLEIKeepsTheFirstRow(t *testing.T) {
 	}
 }
 
-//Rows = Loaded + Rejected
 func TestEveryRowIsCounted(t *testing.T) {
 	kept := good(4, "2138003CABK6TVCA3L24")
 	kept.FieldIssues = []domain.Issue{{Kind: domain.KindFieldDropped, Reason: domain.ReasonInvalidDate}}
