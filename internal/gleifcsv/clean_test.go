@@ -2,8 +2,6 @@ package gleifcsv
 
 import "testing"
 
-// The brief asks us to decide what counts as "no value". These tests are
-// that decision.
 func TestCleanCode(t *testing.T) {
 	tests := []struct {
 		name, in, want string

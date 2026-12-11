@@ -16,8 +16,6 @@ import (
 // register renumbering, a new successor, a new LEI, a DUPLICATE record, and
 // the LEI with bad check digits (1 reject in 111 rows: under the 1% limit).
 
-// Run `go test ./cmd/leidiff -update` to rewrite the golden file after an
-// intended output change, then review the change with git diff.
 var update = flag.Bool("update", false, "rewrite golden files")
 
 type result struct {
@@ -25,7 +23,6 @@ type result struct {
 	stdout, stderr string
 }
 
-// runCLI runs the command as if typed in a terminal, and captures its output.
 func runCLI(t *testing.T, args ...string) result {
 	t.Helper()
 	var out, errOut bytes.Buffer
@@ -181,7 +178,6 @@ func TestDiffRefusesBrokenSnapshot(t *testing.T) {
 	}
 }
 
-// A wrong command line must exit with code 2.
 func TestUsageErrors(t *testing.T) {
 	tests := [][]string{
 		{},
@@ -206,8 +202,6 @@ func TestMissingFileIsAnErrorNotACrash(t *testing.T) {
 	}
 }
 
-// headerAndRows builds a small CSV: the header of testdata/old.csv plus the
-// rows of the given LEIs, copied exactly.
 func headerAndRows(t *testing.T, leis ...string) string {
 	t.Helper()
 	// Split on "\n" and drop the "\r", so the test works whether git
@@ -233,7 +227,6 @@ func headerAndRows(t *testing.T, leis ...string) string {
 	return strings.Join(out, "\r\n") + "\r\n"
 }
 
-// jsonLines parses output with one JSON object per line.
 func jsonLines(t *testing.T, s string) []map[string]any {
 	t.Helper()
 	var out []map[string]any

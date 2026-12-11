@@ -1,5 +1,3 @@
-// Package snapshot reads all rows of one snapshot, rejects duplicate LEIs
-// and counts what happened to every row.
 package snapshot
 
 import (
@@ -11,12 +9,13 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/lei"
 )
 
-// Source gives rows one at a time. gleifcsv.Reader is a Source.
+// Source is an interface so tests can feed rows without a CSV file.
+// gleifcsv.Reader is the real one.
 type Source interface {
 	Next() (domain.Row, error)
 }
 
-// Stats counts rows. Rows is always Loaded + Rejected.
+// Rows is always Loaded + Rejected: that is how we know no row was lost.
 type Stats struct {
 	Rows            int                   `json:"rows"`
 	Loaded          int                   `json:"loaded"`
@@ -26,22 +25,18 @@ type Stats struct {
 }
 
 var (
-	ErrNoRecords     = errors.New("no records loaded")
-	ErrTooManyReject = errors.New("more than 1% of rows rejected")
+	ErrNoRecords      = errors.New("no records loaded")
+	ErrTooManyRejects = errors.New("more than 1% of rows rejected")
 )
 
-// Scan reads every row from src and passes it to handle, after turning
-// repeated LEIs into rejects. The first row with an LEI is kept.
-//
-// handle decides what to do with each row: load writes it as JSON, diff
-// sorts it. So the reading and counting code is written once and used twice.
+// Scan passes every row to handle.
 func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 	stats := Stats{
 		RejectsByReason: map[domain.Reason]int{},
 		FieldsDropped:   map[domain.Reason]int{},
 	}
-	// A fixed-size array key is much smaller than a string key: about
-	// 100-200 MB for the 3.5 million LEIs of the full file.
+	// A [20]byte key is much smaller than a string key: about 100-200 MB
+	// for the 3.5 million LEIs of the full file.
 	seen := make(map[[lei.Length]byte]bool)
 
 	for {
@@ -57,7 +52,7 @@ func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 		if row.Entity != nil {
 			var key [lei.Length]byte
 			copy(key[:], row.Entity.LEI)
-			if seen[key] { // duplicate row: replace it with a reject
+			if seen[key] {
 				row = domain.Row{Line: row.Line, Reject: &domain.Issue{
 					Kind: domain.KindRowRejected, Line: row.Line, LEI: row.Entity.LEI,
 					Reason: domain.ReasonDuplicateLEI, Detail: "first row with this LEI was kept",
@@ -83,14 +78,14 @@ func Scan(src Source, handle func(domain.Row) error) (Stats, error) {
 	}
 }
 
-// Check applies the brief's rule: fail if nothing was loaded or if more
-// than 1% of rows were rejected. Exactly 1% passes.
+// Check fails if nothing loaded or more than 1% was rejected.
 func (s Stats) Check() error {
 	if s.Loaded == 0 {
 		return fmt.Errorf("%w (%d rows read)", ErrNoRecords, s.Rows)
 	}
-	if s.Rejected*100 > s.Rows { // same as Rejected/Rows > 1%, without float rounding
-		return fmt.Errorf("%w: %d of %d", ErrTooManyReject, s.Rejected, s.Rows)
+	// Integers instead of rejected/rows > 0.01, which can round wrongly.
+	if s.Rejected*100 > s.Rows {
+		return fmt.Errorf("%w: %d of %d", ErrTooManyRejects, s.Rejected, s.Rows)
 	}
 	return nil
 }

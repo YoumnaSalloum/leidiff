@@ -1,12 +1,16 @@
 package diff
 
-import "github.com/YoumnaSalloum/leidiff/internal/domain"
+import (
+	"slices"
+
+	"github.com/YoumnaSalloum/leidiff/internal/domain"
+)
 
 const (
 	Added                        = "added"
 	Removed                      = "removed"
-	RejectedInOld                = "rejected_in_old" // LEI on both dates, row unusable in OLD
-	RejectedInNew                = "rejected_in_new" // LEI on both dates, row unusable in NEW
+	RejectedInOld                = "rejected_in_old"
+	RejectedInNew                = "rejected_in_new"
 	NameChanged                  = "name_changed"
 	EntityStatusChanged          = "entity_status_changed"
 	RegistrationStatusChanged    = "registration_status_changed"
@@ -15,7 +19,7 @@ const (
 	MarkedDuplicate              = "marked_duplicate"
 )
 
-// AllTypes lists every change type, so the summary always shows all of them.
+// AllTypes is listed so the summary shows every type, even with a count of 0.
 var AllTypes = []string{
 	Added, Removed, RejectedInOld, RejectedInNew,
 	NameChanged, EntityStatusChanged, RegistrationStatusChanged,
@@ -31,13 +35,11 @@ type Change struct {
 	Entity *domain.Entity `json:"entity,omitempty"`
 }
 
-// Successors is the value of successor changes.
 type Successors struct {
 	LEIs  []string `json:"successors,omitempty"`
 	Names []string `json:"successorNames,omitempty"`
 }
 
-// Compare returns the changes between two versions of the same entity.
 func Compare(before, after *domain.Entity) []Change {
 	var changes []Change
 	add := func(typ string, oldValue, newValue any) {
@@ -48,9 +50,9 @@ func Compare(before, after *domain.Entity) []Change {
 		add(NameChanged, orNil(before.Name), orNil(after.Name))
 	}
 
-	// Entity status is about the company (ACTIVE or INACTIVE).
-	// Registration status is about the LEI (ISSUED, LAPSED, RETIRED, ...).
-	// A company can be active with a lapsed LEI, so they are reported apart.
+	// Entity status is about the company (ACTIVE / INACTIVE), registration
+	// status about the LEI (ISSUED, LAPSED...). A company can be active
+	// with a lapsed LEI, so the brief asks to keep them apart.
 	if before.EntityStatus != after.EntityStatus {
 		add(EntityStatusChanged, orNil(before.EntityStatus), orNil(after.EntityStatus))
 	}
@@ -61,7 +63,8 @@ func Compare(before, after *domain.Entity) []Change {
 	if !before.RegistrationAuthority.Equal(after.RegistrationAuthority) {
 		add(RegistrationAuthorityChanged, authorityOrNil(before.RegistrationAuthority), authorityOrNil(after.RegistrationAuthority))
 	}
-	//only new Successors
+
+	// The brief asks for records *newly* pointing at a successor.
 	gained := Successors{
 		LEIs:  notIn(before.Successors, after.Successors),
 		Names: notIn(before.SuccessorNames, after.SuccessorNames),
@@ -72,32 +75,25 @@ func Compare(before, after *domain.Entity) []Change {
 
 	if before.RegistrationStatus != domain.RegistrationStatusDuplicate &&
 		after.RegistrationStatus == domain.RegistrationStatusDuplicate {
-		// it marks one DUPLICATE and puts the correct LEI in its successor field.
+		// For a duplicate, GLEIF puts the LEI to use instead in the
+		// successor field, so we show it.
 		add(MarkedDuplicate, nil, Successors{LEIs: after.Successors, Names: after.SuccessorNames})
 	}
 
 	return changes
 }
 
-// notIn returns the items of list that are not in old.
 func notIn(old, list []string) []string {
 	var out []string
-	for _, item := range list {
-		found := false
-		for _, o := range old {
-			if o == item {
-				found = true
-				break
-			}
-		}
-		if !found {
-			out = append(out, item)
+	for _, x := range list {
+		if !slices.Contains(old, x) {
+			out = append(out, x)
 		}
 	}
 	return out
 }
 
-// orNil makes an empty value disappear from the JSON instead of showing "".
+// orNil leaves an empty value out of the JSON instead of writing "".
 func orNil(s string) any {
 	if s == "" {
 		return nil

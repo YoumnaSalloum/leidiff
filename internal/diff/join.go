@@ -8,22 +8,23 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-// Iterator gives records sorted by LEI, then io.EOF.
+// Iterator is an interface so tests can use a plain list instead of
+// sorted files on disk. extsort.Iterator is the real one.
 type Iterator interface {
 	Next() (domain.Record, error)
 }
 
-// Join walks two LEI-sorted snapshots side by side, like merging two sorted
-// lists, and calls emit for every change. It only needs the current record
-// of each side in memory, whatever the size of the files.
-func Join(oldIt, newIt Iterator, emit func(Change) error) (map[string]int, error) {
+// Join walks two LEI-sorted lists side by side, like checking two sorted
+// attendance lists together. Only the current record of each list is in
+// memory, which is how diff works on files bigger than memory.
+func Join(oldList, newList Iterator, emit func(Change) error) (map[string]int, error) {
 	counts := map[string]int{}
 	for _, t := range AllTypes {
 		counts[t] = 0
 	}
 
-	oldSide := &side{it: oldIt, name: "old"}
-	newSide := &side{it: newIt, name: "new"}
+	oldSide := &side{it: oldList, name: "old"}
+	newSide := &side{it: newList, name: "new"}
 
 	for {
 		o, err := oldSide.peek()
@@ -38,13 +39,15 @@ func Join(oldIt, newIt Iterator, emit func(Change) error) (map[string]int, error
 			return counts, nil
 		}
 
+		// Both lists are sorted, so if OLD's LEI is smaller, it can't
+		// appear later in NEW: it is only in OLD. And the other way round.
 		var oldGroup, newGroup group
 		switch {
-		case n == nil || (o != nil && o.LEI < n.LEI): // only in OLD
+		case n == nil || (o != nil && o.LEI < n.LEI):
 			oldGroup, err = oldSide.take()
-		case o == nil || n.LEI < o.LEI: // only in NEW
+		case o == nil || n.LEI < o.LEI:
 			newGroup, err = newSide.take()
-		default: // in both
+		default:
 			oldGroup, err = oldSide.take()
 			if err == nil {
 				newGroup, err = newSide.take()
@@ -63,14 +66,16 @@ func Join(oldIt, newIt Iterator, emit func(Change) error) (map[string]int, error
 	}
 }
 
-// group is everything one snapshot says about one LEI. Usually that is one
-// entity; it can also be a reject note, or both (a duplicate row).
+// group is everything one file says about one LEI. It can be an entity
+// and a reject at once, when the file has a duplicate row.
 type group struct {
 	lei    string
 	entity *domain.Entity
 	reject domain.Reason
 }
 
+// A row that is broken on one date is "rejected", not "added" or
+// "removed": the company exists, we just couldn't read it.
 func compareGroups(o, n group) []Change {
 	switch {
 	case o.entity != nil && n.entity != nil:
@@ -84,11 +89,12 @@ func compareGroups(o, n group) []Change {
 	case n.entity != nil:
 		return []Change{{Type: Added, LEI: n.lei, Entity: n.entity}}
 	default:
-		return nil // rejected on every date it appears: it is already in the rejects files
+		return nil // rejected on both dates: already in the rejects files
 	}
 }
 
-// side reads one snapshot with one record of look-ahead.
+// side reads one list with one record of look-ahead: Join must see the
+// next LEI to decide, without using it up yet.
 type side struct {
 	it      Iterator
 	name    string
@@ -97,7 +103,6 @@ type side struct {
 	lastLEI string
 }
 
-// peek returns the next record without consuming it, or nil at the end.
 func (s *side) peek() (*domain.Record, error) {
 	if s.next != nil || s.eof {
 		return s.next, nil
@@ -110,16 +115,16 @@ func (s *side) peek() (*domain.Record, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read %s snapshot: %w", s.name, err)
 	}
-
+	// Unsorted input would give false adds and removes, so stop instead.
 	if r.LEI < s.lastLEI {
 		return nil, fmt.Errorf("%s snapshot is not sorted: %s after %s", s.name, r.LEI, s.lastLEI)
 	}
 	s.lastLEI = r.LEI
-	s.next = &r // store it in the "waiting" slot
+	s.next = &r
 	return s.next, nil
 }
 
-// take consumes every record with the next LEI.
+// take uses up every record with the next LEI.
 func (s *side) take() (group, error) {
 	first, err := s.peek()
 	if err != nil || first == nil {

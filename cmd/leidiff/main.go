@@ -1,4 +1,3 @@
-// Command leidiff loads and compares snapshots of GLEIF's LEI Golden Copy.
 package main
 
 import (
@@ -13,7 +12,6 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/app"
 )
 
-// Exit codes.
 const (
 	exitOK    = 0
 	exitError = 1 // bad data, or a file could not be read or written
@@ -30,9 +28,6 @@ func main() {
 }
 
 // run is main without os.Exit, so tests can call it.
-//
-// stdout: only the data (the companies as JSON).
-// stderr: messages and the summary.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
@@ -53,7 +48,6 @@ func runLoad(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("load", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	rejects := flags.String("rejects", "", "rejects file (default: <snapshot name>.rejects.jsonl)")
-	// After the flags there must be exactly one file.
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
 		fmt.Fprint(stderr, usage)
 		return exitUsage
@@ -70,7 +64,8 @@ func runLoad(args []string, stdout, stderr io.Writer) int {
 		return exitError
 	}
 
-	// Counts go to stderr, so stdout holds only entities.
+	// The summary goes to stderr, so stdout holds only entities and can
+	// be piped into a file.
 	json.NewEncoder(stderr).Encode(map[string]any{"summary": stats, "rejectsFile": *rejects})
 
 	if err := stats.Check(); err != nil {
@@ -87,7 +82,6 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 	flags.StringVar(&opt.RejectsOld, "rejects-old", "old.rejects.jsonl", "rejects file for OLD")
 	flags.StringVar(&opt.RejectsNew, "rejects-new", "new.rejects.jsonl", "rejects file for NEW")
 	flags.IntVar(&opt.ChunkSize, "chunk", app.DefaultChunkSize, "records sorted in memory at once")
-	// After the flags there must be exactly two files.
 	if err := flags.Parse(args); err != nil || flags.NArg() != 2 || opt.ChunkSize < 1 {
 		fmt.Fprint(stderr, usage)
 		return exitUsage

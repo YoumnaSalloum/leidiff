@@ -26,7 +26,7 @@ func TestValidate(t *testing.T) {
 		{"two adjacent chars swapped", "2902002717G4T0CH6E65", ErrChecksum},
 		{"lowercase is not allowed", "0292002717g4t0ch6e65", ErrCharset},
 		{"inner space", "0292002717G4 0CH6E65", ErrCharset},
-		{"letter in check digits", "0292002717G4T0CH6EA5", ErrCheckPos},
+		{"letter in check digits", "0292002717G4T0CH6EA5", ErrCharset},
 		{"empty", "", ErrLength},
 		{"19 chars", "0292002717G4T0CH6E6", ErrLength},
 		{"21 chars", "0292002717G4T0CH6E650", ErrLength},

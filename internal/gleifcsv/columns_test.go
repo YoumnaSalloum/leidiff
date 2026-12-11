@@ -24,7 +24,7 @@ func minimalHeader() []string {
 }
 
 func TestColumnsAreFoundByNameNotPosition(t *testing.T) {
-	cols, err := resolveColumns(minimalHeader())
+	cols, err := findColumns(minimalHeader())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestColumnsAreFoundByNameNotPosition(t *testing.T) {
 }
 
 func TestRepeatedGroupsAreDiscovered(t *testing.T) {
-	cols, err := resolveColumns(minimalHeader())
+	cols, err := findColumns(minimalHeader())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,19 +57,18 @@ func TestRepeatedGroupsAreDiscovered(t *testing.T) {
 
 func TestMissingRequiredColumnIsAnError(t *testing.T) {
 	header := minimalHeader()[:2] // only LastUpdateDate and LEI
-	_, err := resolveColumns(header)
+	_, err := findColumns(header)
 	if err == nil {
 		t.Fatal("a header without Entity.LegalName was accepted")
 	}
-	// The message must name what is missing, so the user can fix the file.
+
 	if !strings.Contains(err.Error(), "Entity.LegalName") {
 		t.Errorf("error %q does not name the missing column", err)
 	}
 }
 
 func TestDuplicateColumnIsAnError(t *testing.T) {
-	// With "LEI" twice we cannot know which one to read.
-	if _, err := resolveColumns(append(minimalHeader(), "LEI")); err == nil {
+	if _, err := findColumns(append(minimalHeader(), "LEI")); err == nil {
 		t.Error("a header with LEI twice was accepted")
 	}
 }
