@@ -15,7 +15,7 @@ import (
 func Load(path, rejectsPath string, out io.Writer) (snapshot.Stats, error) {
 	w := bufio.NewWriter(out)
 	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false) // keep "&" in names, not "&"
+	enc.SetEscapeHTML(false)
 
 	stats, err := scanFile(path, rejectsPath, func(row domain.Row) error {
 		if row.Entity == nil {
