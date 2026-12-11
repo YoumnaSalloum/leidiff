@@ -1,6 +1,6 @@
-// Package extsort sorts records by LEI when there are too many to sort in
-// memory: it sorts them in chunks, writes each sorted chunk to a temporary
-// file, then reads all the files back together in order.
+// Package extsort sorts more records than fit in memory: it sorts them in
+// chunks, writes each sorted chunk to a temporary file, then reads all the
+// files back together in order.
 package extsort
 
 import (
@@ -16,7 +16,7 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-// Sorter keeps at most chunkSize records in memory.
+// Sorter never holds more than chunkSize records in memory.
 type Sorter struct {
 	dir       string
 	chunkSize int
@@ -24,12 +24,10 @@ type Sorter struct {
 	files     []string
 }
 
-// New returns a Sorter that writes its temporary files into dir.
 func New(dir string, chunkSize int) *Sorter {
 	return &Sorter{dir: dir, chunkSize: chunkSize}
 }
 
-// Add adds one record. When the buffer is full it is written to disk.
 func (s *Sorter) Add(r domain.Record) error {
 	s.buf = append(s.buf, r)
 	if len(s.buf) >= s.chunkSize {
@@ -38,10 +36,9 @@ func (s *Sorter) Add(r domain.Record) error {
 	return nil
 }
 
-// Sort returns all added records in LEI order.
 func (s *Sorter) Sort() (*Iterator, error) {
+	// A small file fits in one chunk: sort it in memory, no files needed.
 	if len(s.files) == 0 {
-		// Everything fitted in memory: no files needed.
 		sortByLEI(s.buf)
 		return &Iterator{mem: s.buf}, nil
 	}
@@ -51,7 +48,6 @@ func (s *Sorter) Sort() (*Iterator, error) {
 	return openFiles(s.files)
 }
 
-// flush sorts the buffer and writes it to a new file.
 func (s *Sorter) flush() error {
 	if len(s.buf) == 0 {
 		return nil
@@ -75,6 +71,7 @@ func (s *Sorter) flush() error {
 		f.Close()
 		return err
 	}
+	// Close can fail when writing (e.g. disk full), so we check it.
 	if err := f.Close(); err != nil {
 		return err
 	}
@@ -88,13 +85,12 @@ func sortByLEI(records []domain.Record) {
 	sort.Slice(records, func(i, j int) bool { return records[i].LEI < records[j].LEI })
 }
 
-// Iterator returns records in LEI order, from memory or from the files.
+// Iterator reads records in LEI order, from memory or from the files.
 type Iterator struct {
 	mem    []domain.Record
 	chunks []*chunk
 }
 
-// chunk is one sorted file and the next record waiting in it.
 type chunk struct {
 	file *os.File
 	dec  *json.Decoder
@@ -120,7 +116,6 @@ func openFiles(paths []string) (*Iterator, error) {
 	return it, nil
 }
 
-// read loads the next record of the chunk, or marks it done.
 func (c *chunk) read() error {
 	var r domain.Record
 	err := c.dec.Decode(&r)
@@ -135,7 +130,6 @@ func (c *chunk) read() error {
 	return nil
 }
 
-// Next returns the next record, or io.EOF when there are no more.
 func (it *Iterator) Next() (domain.Record, error) {
 	if it.chunks == nil {
 		if len(it.mem) == 0 {
@@ -146,9 +140,9 @@ func (it *Iterator) Next() (domain.Record, error) {
 		return r, nil
 	}
 
-	// Each chunk is sorted, so the smallest record overall is the smallest
-	// of the chunks' next records. There are only a few dozen chunks even
-	// for the full file, so a simple loop is fast enough.
+	// Each file is sorted, so the smallest record overall is the smallest
+	// of the files' next records. The full file gives only ~18 files, so a
+	// simple loop is fast enough.
 	var smallest *chunk
 	for _, c := range it.chunks {
 		if !c.done && (smallest == nil || c.next.LEI < smallest.next.LEI) {
@@ -166,7 +160,7 @@ func (it *Iterator) Next() (domain.Record, error) {
 	return r, nil
 }
 
-// Close closes the files. Deleting them is the caller's job.
+// Close closes the files; the caller deletes them with its temp folder.
 func (it *Iterator) Close() error {
 	var errs []error
 	for _, c := range it.chunks {

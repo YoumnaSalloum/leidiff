@@ -79,7 +79,6 @@ func run(path string, copies int, out io.Writer) error {
 	return bw.Flush()
 }
 
-// withCheckDigits appends ISO 7064 MOD 97-10 check digits to an 18-char base.
 func withCheckDigits(base string) string {
 	var digits strings.Builder
 	for _, c := range base + "00" {

@@ -1,5 +1,3 @@
-// Package app connects the packages to real files: it is the code behind
-// the load and diff commands.
 package app
 
 import (
@@ -14,12 +12,10 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/snapshot"
 )
 
-// Load reads the snapshot at path and writes one JSON line per entity to
-// out. Rejected rows and dropped fields go to the file at rejectsPath.
 func Load(path, rejectsPath string, out io.Writer) (snapshot.Stats, error) {
-	w := bufio.NewWriter(out) // collects output in memory and writes it in large blocks
+	w := bufio.NewWriter(out)
 	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false) // write "&" in names as it is, not as \u0026
+	enc.SetEscapeHTML(false) // keep "&" in names, not "&"
 
 	stats, err := scanFile(path, rejectsPath, func(row domain.Row) error {
 		if row.Entity == nil {
@@ -33,8 +29,8 @@ func Load(path, rejectsPath string, out io.Writer) (snapshot.Stats, error) {
 	return stats, w.Flush()
 }
 
-// scanFile reads a snapshot, writes every reject and dropped field to the
-// rejects file, and passes each row on to handle.
+// scanFile is shared by load and diff: it reads a file, writes every
+// reject to the rejects file, and passes each row on to handle.
 func scanFile(path, rejectsPath string, handle func(domain.Row) error) (snapshot.Stats, error) {
 	in, err := os.Open(path)
 	if err != nil {
@@ -47,7 +43,7 @@ func scanFile(path, rejectsPath string, handle func(domain.Row) error) (snapshot
 		return snapshot.Stats{}, fmt.Errorf("%s: %w", path, err)
 	}
 
-	rejects, err := os.Create(rejectsPath) // creates the rejects file (or empties it if it exists)
+	rejects, err := os.Create(rejectsPath)
 	if err != nil {
 		return snapshot.Stats{}, err
 	}
@@ -68,7 +64,9 @@ func scanFile(path, rejectsPath string, handle func(domain.Row) error) (snapshot
 		return handle(row)
 	})
 
-	// The rejects file must be complete even when the scan failed.
+	// Flush and close even if the scan failed, so the rejects file keeps
+	// everything found so far. Close is checked because a write can fail
+	// at close (e.g. disk full).
 	if flushErr := rw.Flush(); err == nil {
 		err = flushErr
 	}

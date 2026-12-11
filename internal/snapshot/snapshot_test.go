@@ -8,7 +8,6 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-// fakeSource returns the given rows, then err (or io.EOF if err is nil).
 type fakeSource struct {
 	rows []domain.Row
 	err  error
@@ -95,7 +94,7 @@ func TestCheck(t *testing.T) {
 	}{
 		{"nothing rejected", 100, 0, nil},
 		{"exactly 1% passes", 100, 1, nil},
-		{"just over 1% fails", 1000, 11, ErrTooManyReject},
+		{"just over 1% fails", 1000, 11, ErrTooManyRejects},
 		{"empty file", 0, 0, ErrNoRecords},
 		{"every row rejected", 5, 5, ErrNoRecords},
 	}

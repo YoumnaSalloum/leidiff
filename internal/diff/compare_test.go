@@ -9,7 +9,8 @@ import (
 
 const testLEI = "0292002717G4T0CH6E65"
 
-// entity returns a typical record; change is to test edit one field.
+// entity returns one real company; change edits one field, so each test
+// case differs in exactly one thing.
 func entity(change func(e *domain.Entity)) *domain.Entity {
 	e := &domain.Entity{
 		LEI: testLEI, Name: "FBNQUEST MERCHANT BANK LIMITED",

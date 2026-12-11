@@ -10,11 +10,8 @@ import (
 	"github.com/YoumnaSalloum/leidiff/internal/domain"
 )
 
-// csvRow builds one CSV line for minimalHeader (from columns_test.go). It
-// starts from a valid row; values replaces some of its columns.
-//
-// For example, csvRow(nil) gives:
-// "2026-04-28T13:17:00Z","0292002717G4T0CH6E65","ACME LIMITED","","","","","NG","GENERAL","ACTIVE","ISSUED","RA000469","264978","","",""
+// csvRow starts from a valid row and changes only the given columns, so
+// each test case differs in exactly one thing.
 func csvRow(values map[string]string) string {
 	v := map[string]string{
 		"LEI":                             "0292002717G4T0CH6E65",
