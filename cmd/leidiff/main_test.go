@@ -127,6 +127,9 @@ func TestDiffSummaryAndChanges(t *testing.T) {
 	r := runCLI(t, "diff", "-rejects-old", filepath.Join(dir, "o"), "-rejects-new", filepath.Join(dir, "n"),
 		"testdata/old.csv", "testdata/new.csv")
 	lines := jsonLines(t, r.stdout)
+	if len(lines) == 0 {
+		t.Fatalf("no output (exit %d): %s", r.code, r.stderr)
+	}
 	last := lines[len(lines)-1]
 	if last["type"] != "summary" {
 		t.Fatalf("last line is not the summary: %v", last)
@@ -199,6 +202,37 @@ func TestMissingFileIsAnErrorNotACrash(t *testing.T) {
 	r := runCLI(t, "load", "-rejects", filepath.Join(t.TempDir(), "r"), "does-not-exist.csv")
 	if r.code != exitError || !strings.Contains(r.stderr, "does-not-exist.csv") {
 		t.Errorf("exit %d, stderr %q", r.code, r.stderr)
+	}
+}
+
+// A company whose row is broken in NEW must be reported as rejected_in_new,
+// not as removed: it still exists, we just could not read its row.
+func TestDiffSaysRejectedNotRemoved(t *testing.T) {
+	dir := t.TempDir()
+	var out []string
+	for _, l := range strings.Split(readFile(t, "testdata/new.csv"), "\n") {
+		l = strings.TrimSuffix(l, "\r")
+		switch {
+		case l == "", strings.HasPrefix(l, `"39120001VMK3CA5KYR24"`):
+			continue // drop the bad-checksum row, to stay under the 1% limit
+		case strings.HasPrefix(l, `"0292002717G4T0CH6E65"`):
+			l = `"0292002717G4T0CH6E65","BROKEN ROW"` // too few fields
+		}
+		out = append(out, l)
+	}
+	newCSV := filepath.Join(dir, "new.csv")
+	writeFile(t, newCSV, strings.Join(out, "\r\n")+"\r\n")
+
+	r := runCLI(t, "diff", "-rejects-old", filepath.Join(dir, "o"), "-rejects-new", filepath.Join(dir, "n"),
+		"testdata/old.csv", newCSV)
+	if r.code != exitOK {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	}
+	if !strings.Contains(r.stdout, `{"type":"rejected_in_new","lei":"0292002717G4T0CH6E65"`) {
+		t.Error("broken row in NEW was not reported as rejected_in_new")
+	}
+	if strings.Contains(r.stdout, `{"type":"removed","lei":"0292002717G4T0CH6E65"`) {
+		t.Error("a company with a broken row was reported as removed")
 	}
 }
 
