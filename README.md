@@ -20,7 +20,7 @@ Exit codes: `0` ok, `1` no records loaded, more than 1% of rows rejected, or a f
 ## Data
 
 - `data/` (not in git, see `.gitignore`): put the two sample files from the take-home here, `lei-2026-06-01.csv` and `lei-2026-12-01.csv` (about 26,000 rows each, cut from GLEIF's Golden Copy). The commands above read them.
-- `cmd/leidiff/testdata/`: `old.csv` and `new.csv` are 111 rows copied byte for byte from those two samples, chosen to include every kind of change. `diff.golden.jsonl` is the expected diff of the two. The tests use only these files, so they run without the large ones.
+- `cmd/leidiff/testdata/`: `old.csv` and `new.csv` are about 110 rows copied byte for byte from those two samples. They include renames, both kinds of status change, a register change, a new successor, a new LEI and the LEI with bad check digits. `diff.golden.jsonl` is the expected diff of the two. Removals, duplicates and rejected rows are covered by the unit tests in `internal/diff`. No test needs the large files.
 - Both commands write JSON lines (`.jsonl`): one JSON object per line.
 
 ## How it works
@@ -42,7 +42,7 @@ Exit codes: `0` ok, `1` no records loaded, more than 1% of rows rejected, or a f
 - `lastUpdate` is the date in UTC, because the data uses many time zones.
 - **Successors**: GLEIF gives a successor by LEI, or by name only when the successor has no LEI. Names go in `successorNames`. Without them, 7 of the 25 records that newly point at a successor in the sample would be missed.
 - **Entity status and registration status are reported separately**: entity status is about the company (active or closed), registration status is about the LEI (issued, lapsed, retired...). A lapsed LEI can belong to a company that still exists.
-- `rejected_in_old` / `rejected_in_new`: the LEI is in both files but its row could not be read in one. Reporting it as added or removed would be wrong.
+- `rejected_in_old` / `rejected_in_new`: the LEI is in both files but its row could not be used in one (wrong number of fields, no legal name). Reporting it as added or removed would be wrong. Limit: a row with broken quotes has no readable LEI, and an LEI with a typo is a different LEI, so `diff` can only report those as removed; the rejects file still lists them with their line numbers.
 - `diff` stops if either file fails the 1% rule: a broken file would produce thousands of false "removed" lines.
 
 ## Not done / next
@@ -51,3 +51,4 @@ Exit codes: `0` ok, `1` no records loaded, more than 1% of rows rejected, or a f
 - Reading the `.zip` from GLEIF directly.
 - GLEIF's delta files, instead of comparing two full copies.
 - A smaller temporary file format, to use less disk during `diff`.
+- Delete the temporary files when `diff` is interrupted (Ctrl+C); today they stay in the system temp folder.
